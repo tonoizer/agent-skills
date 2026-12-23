@@ -11,7 +11,7 @@
 //   node capture.mjs --tab-id $TAB --select "请选择::选项A"
 //   node capture.mjs --tab-id $TAB --click "添加" --vars __FEDERATION__ --close
 
-const CDP_BASE = 'http://localhost:9222';
+const CDP_BASE = 'http://127.0.0.1:9222';
 const IDLE_MS = 500;
 
 // ── argument parsing ──────────────────────────────────────────────────────────
@@ -225,11 +225,9 @@ try {
 } catch {
   process.stderr.write(
     'Cannot reach Chrome on port 9222.\n\n' +
-      'Quit Chrome and relaunch with remote debugging (macOS):\n' +
-      '  CHROME=$(find /Applications ~/Applications -name "Google Chrome" -path "*/MacOS/Google Chrome" 2>/dev/null | head -1)\n' +
-      '  killall "Google Chrome" 2>/dev/null; sleep 1\n' +
-      '  "$CHROME" --remote-debugging-port=9222 --user-data-dir="$HOME/Library/Application Support/Google/Chrome" &\n\n' +
-      'This uses your REAL Chrome profile — all cookies and login sessions are preserved.\n',
+      'Launch the isolated debug profile (do not use the daily Chrome profile):\n' +
+      '  node ../scripts/open-chrome-debug.mjs --url about:blank --json\n\n' +
+      'If the page needs a login, sign in inside that isolated debug window.\n',
   );
   process.exit(1);
 }
