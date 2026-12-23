@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { access, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import http from 'node:http';
 
 const DEFAULT_CHROME =
@@ -13,6 +13,29 @@ const DEFAULT_USER_DATA_DIR = join(
   '.chrome-debug-profiles',
   'mf-obs',
 );
+
+function forbiddenUserDataRoots() {
+  const roots = [
+    join(homedir(), 'Library', 'Application Support', 'Google', 'Chrome'),
+    join(homedir(), 'Library', 'Application Support', 'Google', 'ChromeDebug'),
+    join(homedir(), '.config', 'google-chrome'),
+    join(homedir(), '.config', 'google-chrome-beta'),
+    join(homedir(), '.config', 'chromium'),
+  ];
+  if (process.env.LOCALAPPDATA) {
+    roots.push(
+      join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'User Data'),
+    );
+  }
+  return roots.map((root) => resolve(root));
+}
+
+function isForbiddenUserDataDir(dir) {
+  const resolved = resolve(dir);
+  return forbiddenUserDataRoots().some(
+    (root) => resolved === root || resolved.startsWith(root + sep),
+  );
+}
 
 function readArg(name, fallback) {
   const prefix = `--${name}=`;
@@ -166,6 +189,31 @@ if (!Number.isInteger(port) || port <= 0 || port > 65535) {
   process.exit(1);
 }
 
+if (typeof url === 'string' && url.startsWith('-')) {
+  print(
+    {
+      ok: false,
+      message: `Invalid --url: ${url}. URLs must not start with "-".`,
+    },
+    json,
+  );
+  process.exit(1);
+}
+
+if (isForbiddenUserDataDir(userDataDir)) {
+  print(
+    {
+      ok: false,
+      status: 'forbidden-user-data-dir',
+      userDataDir,
+      message:
+        'Refusing to launch Chrome remote debugging against the daily Chrome profile or a copied daily profile. Use the isolated mf-obs debug profile instead.',
+    },
+    json,
+  );
+  process.exit(1);
+}
+
 try {
   await access(chrome);
 } catch {
@@ -183,6 +231,7 @@ try {
 
 const args = [
   `--remote-debugging-port=${port}`,
+  '--remote-debugging-address=127.0.0.1',
   `--user-data-dir=${userDataDir}`,
   '--new-window',
   '--no-first-run',

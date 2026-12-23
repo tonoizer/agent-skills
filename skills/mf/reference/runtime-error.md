@@ -49,14 +49,22 @@ Prefer using the built-in browser capture helper inside `mf` to capture browser 
 
 ### 3a. Check whether Chrome remote debugging is available
 
+Use the isolated debug profile from `./browser-debug/setup.md`. Do not copy
+the user's daily Chrome profile and do not point `--user-data-dir` at it.
+
 Run:
 
 ```bash
-curl -s http://localhost:9222/json/version
+curl -s http://127.0.0.1:9222/json/version
 ```
 
 - If reachable: continue with automatic capture
-- If not reachable: follow `./browser-debug/setup.md`
+- If not reachable: follow `./browser-debug/setup.md` and launch
+  `../scripts/open-chrome-debug.mjs` with the fixed `mf-obs` profile
+
+If the failing page needs a live login, ask the user to sign in inside that
+isolated debug window. Do not import cookies or sessions from the daily
+profile.
 
 ### 3b. Capture the failing page
 
